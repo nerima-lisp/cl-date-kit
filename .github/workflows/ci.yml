@@ -47,7 +47,7 @@ jobs:
 
       # Runs the SBCL test suite (checks.default, with TZDIR pointed at
       # nixpkgs' tzdata), the treefmt formatting gate (checks.formatting), the
-      # mkdocs --strict build (checks.docs) and the packaged-build check
+      # orgsite build (checks.docs) and the packaged-build check
       # (checks.package). `--all-systems` is deliberately NOT passed: with one
       # declared system it changes nothing.
       - name: Check flake

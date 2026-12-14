@@ -17,7 +17,15 @@
     # up run-tests.lisp-based checks/apps, and extracts .asd metadata, so
     # this flake no longer hand-rolls any of that itself.
     cl-nix-forge = {
-      url = "github:nerima-lisp/cl-nix-forge/v0.5.0";
+      url = "github:nerima-lisp/cl-nix-forge/v0.8.0";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.orgsite.follows = "orgsite";
+    };
+
+    # The static site generator that renders docs/ from Org sources. Pinned to
+    # a release tag like every other input.
+    orgsite = {
+      url = "github:nerima-lisp/orgsite/v0.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -33,6 +41,7 @@
       nixpkgs,
       cl-weave,
       cl-nix-forge,
+      orgsite,
       treefmt-nix,
       ...
     }:
@@ -42,7 +51,7 @@
       # -- comes from this one list, so leaving aarch64-darwin out takes `nix
       # build` and `nix develop` off the development machine as well. That trade
       # was made on 2026-08-01 and reverted on 2026-08-02; aarch64-darwin carries
-      # no CI gate, which PACKAGE_STANDARD.md's "systems" section accepts
+      # no CI gate, which PACKAGE_STANDARD.org's "systems" section accepts
       # explicitly. aarch64-linux and x86_64-darwin are nobody's verification and
       # are not declared.
       systems = [
@@ -128,17 +137,17 @@
           };
           default = cl-date-kit;
 
-          # Rendered documentation site (Material for MkDocs). Built fully
-          # offline: Material for MkDocs bundles all of its assets, so no
-          # network access is required inside the Nix sandbox. --strict
-          # (the default) promotes broken links and unlisted pages to build
-          # failures.
-          docs = cl.mkDocsSite {
+          # Rendered documentation site (orgsite). Built fully offline: the
+          # generator bundles its own assets, so no network access is required
+          # inside the Nix sandbox. `orgsite build` promotes broken links and
+          # unlisted pages to build failures.
+          docs = cl.mkOrgsiteDocs {
             root = ./docs;
+            orgsite = orgsite.packages.${system}.default;
             pname = "cl-date-kit-docs";
             inherit version;
             meta = {
-              description = "Rendered MkDocs (Material) documentation for cl-date-kit";
+              description = "Rendered orgsite documentation for cl-date-kit";
               homepage = "https://github.com/nerima-lisp/cl-date-kit";
               license = pkgs.lib.licenses.mit;
             };
@@ -158,7 +167,7 @@
           clDateKit = self.packages.${system}.cl-date-kit;
 
           # The time-zone tests read real IANA data through TZDIR rather
-          # than a bundled copy (see docs/src/reference/compatibility.md), so the Nix
+          # than a bundled copy (see docs/src/reference/compatibility.org), so the Nix
           # sandbox needs its own zoneinfo tree: nixpkgs' `tzdata` package,
           # not whatever the host happens to have at /usr/share/zoneinfo
           # (which is not visible inside the sandbox anyway).
@@ -374,7 +383,7 @@
 
           # `nix run .#test`: cl-nix-forge's mkTestApp is the org-standard
           # helper for this (it runs the repo's own run-tests.lisp in place,
-          # the same PACKAGE_STANDARD.md-mandated entry point mkScriptCheck
+          # the same PACKAGE_STANDARD.org-mandated entry point mkScriptCheck
           # drives above). It has no extra-environment-variable argument
           # either, so it is wrapped in a thin writeShellApplication that
           # only adds `export TZDIR=...` before exec-ing the app it builds --
